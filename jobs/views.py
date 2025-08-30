@@ -7,10 +7,23 @@ from django.views.generic.edit import CreateView
 from .forms import JobForm
 from .models import Job, JobApplicant
 
-# Create your views here.
+from django.views.generic import CreateView
+from django.contrib.auth.mixins import UserPassesTestMixin
+from .models import Job
 
-class JobCreateView(CreateView):
-    pass
+
+class JobCreateView(UserPassesTestMixin, CreateView):
+    # This line tells the view to create new instances of the Job model.
+    model = Job
+    fields = ['job_title', 'job_description', 'location', 'min_offer', 'max_offer']
+    template_name = 'jobs/job_create.html'
+
+    def test_func(self):
+        return self.request.user.is_staff
+
+    def form_valid(self, form):
+        form.instance.user = self.request.user
+        return super().form_valid(form)
 def job_list_view(request):
     jobs = Job.objects.all()
     query = request.GET.get('q', None)
